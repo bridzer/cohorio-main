@@ -42,6 +42,12 @@ function runFailure(error: unknown, signal: AbortSignal) {
   if (error instanceof EmptyAgentOutputError) return { message: error.message, status: 502 };
   if (signal.aborted) return { message: "The request was cancelled.", status: 499 };
   if (error instanceof OpenRouterError) {
+    // The user sees a generic message; OpenRouter's own reason goes to the server log.
+    console.error("OpenRouter call failed", {
+      status: error.status,
+      errorType: error.errorType,
+      reason: error.cause,
+    });
     return {
       message: error.message,
       status: error.status >= 400 && error.status < 600 ? error.status : 502,
