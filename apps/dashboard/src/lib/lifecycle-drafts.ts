@@ -1,5 +1,6 @@
 import { markdownFieldValue } from "@/lib/marketing-context";
 import { completeChat } from "@/lib/llm/client";
+import { isOpenRouterConfigured } from "@/lib/openrouter";
 import { readSkillMarkdown } from "@/lib/skills/load-skill";
 
 export const LIFECYCLE_DRAFT_NAMES = [
@@ -96,7 +97,7 @@ function draftsFromModel(content: string): LifecycleDraftInput[] | null {
 }
 
 export async function buildLifecycleDrafts(brandContextMarkdown: string) {
-  if (!process.env.COHORIO_LLM_API_KEY?.trim()) {
+  if (!process.env.COHORIO_LLM_API_KEY?.trim() && !isOpenRouterConfigured()) {
     return lifecycleTemplates(brandContextMarkdown);
   }
   const skill = await readSkillMarkdown("emails");

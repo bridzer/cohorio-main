@@ -1,3 +1,4 @@
+import { openRouterDefaultModel } from "../openrouter.config";
 import { llmProvider } from "./client";
 
 // USD list-price estimates per 1M tokens, matched by longest model-id prefix.
@@ -15,6 +16,10 @@ const DEFAULT_RATES: Record<string, Rate> = {
   "gpt-4.1": { input: 2, output: 8 },
   "gpt-4o-mini": { input: 0.15, output: 0.6 },
   "gpt-4o": { input: 2.5, output: 10 },
+  "openai/gpt-4.1-mini": { input: 0.4, output: 1.6 },
+  "openai/gpt-4o-mini": { input: 0.15, output: 0.6 },
+  "anthropic/claude-sonnet-4.5": { input: 3, output: 15 },
+  "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
 };
 
 function configuredRates(): Record<string, Rate> {
@@ -58,5 +63,6 @@ export function activeModelId(): string {
   const provider = llmProvider();
   if (provider === "anthropic") return configured || "claude-opus-5-5";
   if (provider === "meta-muse") return configured || "muse-wonder-1.0";
+  if (provider === "openrouter") return openRouterDefaultModel();
   return configured || "gpt-4.1-mini";
 }

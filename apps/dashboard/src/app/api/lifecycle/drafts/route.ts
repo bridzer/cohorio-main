@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isOpenRouterConfigured } from "@/lib/openrouter";
 import { getConnectionForWorkspace } from "@/lib/shopify/repository";
 import { workspaceContextMarkdown } from "@/lib/marketing-context-prompt";
 import { buildLifecycleDrafts } from "@/lib/lifecycle-drafts";
@@ -68,14 +69,15 @@ export async function POST(request: NextRequest) {
         return errorResponse("Shopify connection not found.", 404);
       }
     }
-    if (process.env.COHORIO_LLM_API_KEY?.trim()) {
+    const hasLlmKey = Boolean(process.env.COHORIO_LLM_API_KEY?.trim() || isOpenRouterConfigured());
+    if (hasLlmKey) {
       await assertTaskQuota(workspaceId);
     }
     const drafts = await insertLifecycleDrafts(
       workspaceId,
       await buildLifecycleDrafts(await workspaceContextMarkdown(workspaceId)),
     );
-    if (process.env.COHORIO_LLM_API_KEY?.trim()) {
+    if (hasLlmKey) {
       await recordTaskEvent(workspaceId, "lifecycle");
     }
     return NextResponse.json({ drafts }, { status: 201 });

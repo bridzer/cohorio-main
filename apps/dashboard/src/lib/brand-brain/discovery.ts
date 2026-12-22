@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { completeChat, type ChatMessage } from "@/lib/llm/client";
+import { isOpenRouterConfigured } from "@/lib/openrouter";
 import {
   CONTEXT_SECTIONS,
   isContextSectionId,
@@ -416,7 +417,9 @@ async function generateMode2Suggestion(
 ): Promise<{ answer: string; reasoning: string } | null> {
   if (!snippets.length) return null;
 
-  const canCallLlm = Boolean(chatImpl || process.env.COHORIO_LLM_API_KEY?.trim());
+  const canCallLlm = Boolean(
+    chatImpl || process.env.COHORIO_LLM_API_KEY?.trim() || isOpenRouterConfigured(),
+  );
   if (canCallLlm) {
     try {
       const chat = chatImpl ?? completeChat;

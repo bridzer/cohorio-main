@@ -62,4 +62,5 @@ export type ToolStep = {
 /** Progress emitted while a run executes, for streaming to the UI. */
 export type AgentEvent =
   | { type: "tool_start"; tool: string; tier: ToolStep["tier"] }
-  | { type: "tool_end"; step: ToolStep };
+  | { type: "tool_end"; step: ToolStep }
+  | { type: "delta"; text: string };

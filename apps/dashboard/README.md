@@ -106,6 +106,34 @@ A key and base URL from different providers fail with HTTP 401 on every call.
 Do not send `COHORIO_LLM_API_KEY` to the browser. Restart the dev server after
 changing these values; Next.js reads `.env.local` only at startup.
 
+### OpenRouter gateway (`src/lib/openrouter.ts`)
+
+Cohorio also supports OpenRouter natively via `src/lib/openrouter.ts`,
+`src/lib/openrouter.config.ts`, and `src/lib/llm/openrouter.ts`:
+
+- **Env vars** (add to `.env.local`, never commit):
+  - `OPENROUTER_API_KEY` — required server-only OpenRouter key (validated
+    before constructing the memoized client; never falls back to `OPENAI_API_KEY`).
+  - `OPENROUTER_MODEL` — optional primary model override (default:
+    `openai/gpt-4.1-mini`).
+  - `OPENROUTER_FALLBACK_MODELS` — optional comma-separated failover list
+    (default: `anthropic/claude-sonnet-4.5,google/gemini-2.5-flash-lite`).
+  - `OPENROUTER_SITE_URL` / `OPENROUTER_SITE_NAME` — optional attribution
+    headers (`HTTP-Referer`, `X-OpenRouter-Title`). When `OPENROUTER_SITE_URL` is
+    set, `X-OpenRouter-App-Visibility: hidden` is sent unless
+    `OPENROUTER_APP_VISIBILITY=public`.
+- **Changing models**: edit `DEFAULT_OPENROUTER_MODEL` /
+  `DEFAULT_OPENROUTER_FALLBACK_MODELS` in `src/lib/openrouter.config.ts` or set
+  `OPENROUTER_MODEL` / `OPENROUTER_FALLBACK_MODELS`.
+- **Smoke test**: run `npm run openrouter:smoke --workspace=cohorio-dashboard`
+  (or `node scripts/openrouter-smoke.mjs --stream` inside `apps/dashboard`).
+- **Expected cost & retry budget**: at default `openai/gpt-4.1-mini` rates
+  (\$0.40 / 1M input tokens, \$1.60 / 1M output tokens), a typical 1K-input /
+  300-output call costs ~\$0.0009. Retries (`maxAttempts=3`, `maxTotalMs=15000`
+  for `408`/`429`/`502`/`503` and `402` with `Retry-After`) can double-spend
+  budget on upstream timeouts; spend caps and key limits are configured in
+  OpenRouter account/key settings in addition to Cohorio's workspace budget.
+
 ## Brand Brain responses
 
 Both `/api/workspaces/run` and `/api/copilot/runs` load the signed-in

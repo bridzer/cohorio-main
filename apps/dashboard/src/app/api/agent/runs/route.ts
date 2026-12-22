@@ -23,6 +23,7 @@ import {
   quotaErrorResponse,
   recordTaskEvent,
 } from "@/lib/billing/quota";
+import { isOpenRouterConfigured, OpenRouterError } from "@/lib/openrouter";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,12 @@ function runFailure(error: unknown, signal: AbortSignal) {
   if (error instanceof ThreadNotFoundError) return { message: error.message, status: 404 };
   if (error instanceof EmptyAgentOutputError) return { message: error.message, status: 502 };
   if (signal.aborted) return { message: "The request was cancelled.", status: 499 };
+  if (error instanceof OpenRouterError) {
+    return {
+      message: error.message,
+      status: error.status >= 400 && error.status < 600 ? error.status : 502,
+    };
+  }
   console.error("Agent run failed", error);
   return { message: GENERIC_FAILURE, status: 502 };
 }
@@ -86,8 +93,8 @@ export async function POST(request: NextRequest) {
   if (!process.env.DATABASE_URL) {
     return errorResponse("DATABASE_URL is required to save this work.", 503);
   }
-  if (!process.env.COHORIO_LLM_API_KEY?.trim()) {
-    return errorResponse("COHORIO_LLM_API_KEY is not configured.", 400);
+  if (!process.env.COHORIO_LLM_API_KEY?.trim() && !isOpenRouterConfigured()) {
+    return errorResponse("COHORIO_LLM_API_KEY or OPENROUTER_API_KEY is not configured.", 400);
   }
 
   let input: Parameters<typeof runAgentTurn>[0];

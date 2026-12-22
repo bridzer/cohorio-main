@@ -20,6 +20,7 @@ import {
   quotaErrorResponse,
   recordTaskEvent,
 } from "@/lib/billing/quota";
+import { isOpenRouterConfigured } from "@/lib/openrouter";
 
 export const runtime = "nodejs";
 
@@ -55,8 +56,8 @@ export async function POST(request: NextRequest) {
       503,
     );
   }
-  if (!process.env.COHORIO_LLM_API_KEY?.trim()) {
-    return errorResponse("COHORIO_LLM_API_KEY is not configured.", 400);
+  if (!process.env.COHORIO_LLM_API_KEY?.trim() && !isOpenRouterConfigured()) {
+    return errorResponse("COHORIO_LLM_API_KEY or OPENROUTER_API_KEY is not configured.", 400);
   }
 
   try {

@@ -47,6 +47,7 @@ export type AgentRunResult = {
   steps: ToolStep[];
   pendingActions: PendingAction[];
   skillsLoaded: string[];
+  model?: string;
   usage: ModelUsage & { modelCalls: number };
 };
 
@@ -72,7 +73,12 @@ export async function runAgent(input: {
   const steps: ToolStep[] = [];
   const pendingActions: PendingAction[] = [];
   const skillsLoaded = new Set<string>();
-  const usage = { promptTokens: 0, completionTokens: 0, modelCalls: 0 };
+  const usage: ModelUsage & { modelCalls: number } = {
+    promptTokens: 0,
+    completionTokens: 0,
+    modelCalls: 0,
+  };
+  let lastModel: string | undefined;
   let delegations = 0;
 
   const callModel = async (toolChoice: "auto" | "none") => {
@@ -81,10 +87,17 @@ export async function runAgent(input: {
       tools: definitions,
       toolChoice,
       signal: input.ctx.signal,
+      ...(input.onEvent
+        ? { onDelta: (text: string) => input.onEvent?.({ type: "delta", text }) }
+        : {}),
     });
     usage.modelCalls += 1;
     usage.promptTokens += turn.usage.promptTokens;
     usage.completionTokens += turn.usage.completionTokens;
+    if (turn.usage.costUsd !== undefined) {
+      usage.costUsd = Math.round(((usage.costUsd ?? 0) + turn.usage.costUsd) * 1_000_000) / 1_000_000;
+    }
+    if (turn.model) lastModel = turn.model;
     return turn;
   };
   const result = (output: string, stopReason: AgentStopReason): AgentRunResult => ({
@@ -93,6 +106,7 @@ export async function runAgent(input: {
     steps,
     pendingActions,
     skillsLoaded: [...skillsLoaded],
+    ...(lastModel ? { model: lastModel } : {}),
     usage,
   });
 
@@ -169,6 +183,9 @@ export async function runAgent(input: {
     usage.promptTokens += sub.usage.promptTokens;
     usage.completionTokens += sub.usage.completionTokens;
     usage.modelCalls += sub.usage.modelCalls;
+    if (sub.usage.costUsd !== undefined) {
+      usage.costUsd = Math.round(((usage.costUsd ?? 0) + sub.usage.costUsd) * 1_000_000) / 1_000_000;
+    }
     for (const skill of sub.skillsLoaded) skillsLoaded.add(skill);
     if (!sub.output.trim()) {
       return finish("error", { error: "The subagent returned no findings. Continue yourself." });

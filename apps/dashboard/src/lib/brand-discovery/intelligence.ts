@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { completeChat, type ChatMessage } from "@/lib/llm/client";
+import { isOpenRouterConfigured } from "@/lib/openrouter";
 import type { CrawlResult } from "./crawl";
 
 /**
@@ -156,7 +157,9 @@ export async function synthesizeWebsiteBrandIntelligence(input: {
   }));
   const baseline = deterministicFallback(input.businessName, input.crawl, docs);
 
-  const canCallLlm = Boolean(input.chatImpl || process.env.COHORIO_LLM_API_KEY?.trim());
+  const canCallLlm = Boolean(
+    input.chatImpl || process.env.COHORIO_LLM_API_KEY?.trim() || isOpenRouterConfigured(),
+  );
   if (!canCallLlm) {
     return baseline;
   }

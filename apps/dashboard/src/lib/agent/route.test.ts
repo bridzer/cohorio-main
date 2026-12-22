@@ -289,6 +289,40 @@ describe("POST /api/agent/runs", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
   });
 
+  it("streams token deltas when the model emits them and surfaces OpenRouterError status safely", async () => {
+    const { OpenRouterError } = await import("@/lib/openrouter");
+    mocks.model.mockImplementationOnce(async ({ onDelta }) => {
+      onDelta?.("Hello ");
+      onDelta?.("world");
+      return turn({ content: "Hello world" });
+    });
+
+    const response = await POST(request({ prompt: "Stream deltas", stream: true }));
+    expect(response.status).toBe(200);
+    const events: { event: string; data: Record<string, unknown> }[] = [];
+    await readEventStream(response.body!, (message) =>
+      events.push(message as { event: string; data: Record<string, unknown> }));
+
+    expect(events.map((event) => event.event)).toEqual(["thread", "delta", "delta", "done"]);
+    expect(events[1].data).toEqual({ type: "delta", text: "Hello " });
+    expect(events[2].data).toEqual({ type: "delta", text: "world" });
+
+    mocks.model.mockRejectedValueOnce(
+      new OpenRouterError({
+        status: 429,
+        errorType: "rate_limit_exceeded",
+        retryable: true,
+        message: "OpenRouter rate limit exceeded (HTTP 429).",
+        cause: "sk-or-secret-never-shown",
+      }),
+    );
+    const failed = await POST(request({ prompt: "Rate limited" }));
+    expect(failed.status).toBe(429);
+    const body = await failed.json();
+    expect(body).toEqual({ error: "OpenRouter rate limit exceeded (HTTP 429)." });
+    expect(JSON.stringify(body)).not.toContain("sk-or-secret");
+  });
+
   it("validates the prompt", async () => {
     expect((await POST(request({ prompt: "  " }))).status).toBe(400);
     expect((await POST(request({ prompt: "x".repeat(8_001) }))).status).toBe(400);

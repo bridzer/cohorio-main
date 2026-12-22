@@ -43,7 +43,7 @@ type ThreadDetail = {
   actions: AgentAction[];
 };
 
-type LiveTurn = { prompt: string; steps: StepOutline[]; active: string | null };
+type LiveTurn = { prompt: string; steps: StepOutline[]; active: string | null; text?: string };
 
 const SUGGESTIONS = [
   "Run a full auto audit of my store and rank every fix by impact.",
@@ -324,7 +324,7 @@ export function AgentWorkspace() {
     setInput("");
     setError("");
     setRunning(true);
-    setLive({ prompt: clean, steps: [], active: null });
+    setLive({ prompt: clean, steps: [], active: null, text: "" });
 
     try {
       const response = await fetch("/api/agent/runs", {
@@ -350,10 +350,13 @@ export function AgentWorkspace() {
           }
         } else if (event === "tool_start" && typeof payload.tool === "string") {
           const tool = payload.tool;
-          setLive((current) => current && { ...current, active: tool });
+          setLive((current) => current && { ...current, active: tool, text: "" });
         } else if (event === "tool_end" && payload.step) {
           const step = payload.step as StepOutline;
           setLive((current) => current && { ...current, active: null, steps: [...current.steps, step] });
+        } else if (event === "delta" && typeof payload.text === "string") {
+          const delta = payload.text;
+          setLive((current) => current && { ...current, text: `${current.text ?? ""}${delta}` });
         } else if (event === "error") {
           failure = typeof payload.error === "string" ? payload.error : "Cohorio could not finish this request.";
         }
@@ -729,9 +732,10 @@ export function AgentWorkspace() {
                     ))}
                   </ol>
                 ) : null}
+                {live.text ? <Markdown text={live.text} /> : null}
                 <p className="agent-working">
                   <span className="agent-spinner" aria-hidden="true" />
-                  {live.active ? toolProgressLabel(live.active) : "Thinking…"}
+                  {live.active ? toolProgressLabel(live.active) : live.text ? "Streaming…" : "Thinking…"}
                 </p>
               </div>
             </>

@@ -216,12 +216,14 @@ export async function finishRun(
   result: AgentRunResult,
   copilotRunId: string | null,
 ) {
-  const model = activeModelId();
-  const costUsd = modelCostUsd(
-    model,
-    result.usage.promptTokens,
-    result.usage.completionTokens,
-  );
+  const model = result.model ?? activeModelId();
+  const costUsd =
+    result.usage.costUsd ??
+    modelCostUsd(
+      model,
+      result.usage.promptTokens,
+      result.usage.completionTokens,
+    );
   await query(
     `UPDATE agent_runs
         SET status = 'completed', stop_reason = $3, output = $4, copilot_run_id = $5,
