@@ -446,6 +446,7 @@ export default function OnboardingWizard() {
     ) {
       const top = rankedObjectives[0];
       if (top) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
         setSelectedObjectiveId(top.id);
         queueAutosave({ selectedObjective: top.id });
       }
@@ -607,6 +608,7 @@ export default function OnboardingWizard() {
 
   useEffect(() => {
     if (activeStage !== "channels" || brainSignals || signalsLoading) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
     setSignalsLoading(true);
     void (async () => {
       try {

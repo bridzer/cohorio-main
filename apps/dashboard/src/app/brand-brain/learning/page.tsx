@@ -155,6 +155,7 @@ export default function BrandBrainLearningPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
     void fetchAll();
   }, [fetchAll]);
 

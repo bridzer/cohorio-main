@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { SKILL_CATEGORY } from "./skills/categories";
 import { FEATURE_WORKSPACES, INTELLIGENCE, BRAND_BRAIN } from "./workspaces";
-import { assignedSkills, skillForJob } from "./workspaces-server";
+import { assignedSkills, chatOnlySkills, skillForJob } from "./workspaces-server";
 
 describe("workspace skill assignment", () => {
-  it("assigns every skill to one workspace job", () => {
-    const assigned = assignedSkills().sort();
+  it("assigns every skill to one workspace job or to chat", () => {
+    const assigned = [...assignedSkills(), ...chatOnlySkills()].sort();
     expect(assigned).toEqual(Object.keys(SKILL_CATEGORY).sort());
     expect(new Set(assigned).size).toBe(assigned.length);
   });

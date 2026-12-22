@@ -53,6 +53,9 @@ const JOB_SKILL: Record<string, string> = {
   "sales:prospects": "prospecting",
 };
 
+/** Skills with no workspace job: the agent chat loads these itself. */
+const CHAT_ONLY_SKILLS = ["store-audit"];
+
 export function skillForJob(workspaceId: string, jobId: string) {
   const skill = JOB_SKILL[`${workspaceId}:${jobId}`];
   if (!skill || !SKILL_CATEGORY[skill]) {
@@ -63,4 +66,8 @@ export function skillForJob(workspaceId: string, jobId: string) {
 
 export function assignedSkills() {
   return Object.values(JOB_SKILL);
+}
+
+export function chatOnlySkills() {
+  return [...CHAT_ONLY_SKILLS];
 }

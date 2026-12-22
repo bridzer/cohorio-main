@@ -555,6 +555,7 @@ export function DiscoveryQuestions({ categoryId }: { categoryId: string }) {
 
   useEffect(() => {
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
     setLoading(true);
     setQuestions([]);
     setStates({});
