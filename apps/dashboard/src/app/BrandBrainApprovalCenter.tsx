@@ -105,6 +105,7 @@ export default function BrandBrainApprovalCenter() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
     void refresh();
   }, [refresh]);
 

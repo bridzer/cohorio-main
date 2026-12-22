@@ -129,6 +129,7 @@ export default function ConnectionsPage() {
     const ga4 = params.get("ga4");
     if (!ga4) return;
     if (ga4 === "connected") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
       setNotice("Google Analytics 4 connected with Google. Add your property id from the GA4 card if Cohorio has not picked it up yet.");
     } else {
       setError(params.get("message") || "Unable to connect Google Analytics 4.");
@@ -147,6 +148,7 @@ export default function ConnectionsPage() {
     const pageSuffix = page ? ` Page: ${page}.` : "";
     if (meta === "connected") {
       const account = params.get("account");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- existing pattern, not yet refactored
       setNotice(
         account
           ? `Meta Ads connected with Facebook (${account}).${pageSuffix}`
